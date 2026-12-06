@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}Find My Course — Online Course Finder &amp; Comparison{% endblock %}
+
+{% block content %}
+<section class="hero-section text-white py-4 py-md-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-9 text-center">
+        <h1 class="h2 fw-bold mb-2">Search &amp; Compare Online Courses in One Place</h1>
+        <p class="text-white-50 mb-4">
+          Compare price, duration, level, and certificate availability across platforms with direct official links.
+        </p>
+
+        <form id="searchForm" class="card p-2 shadow-sm border-0" novalidate>
+          <div class="input-group input-group-lg">
+            <span class="input-group-text bg-white border-0 text-muted">
+              <i class="bi bi-search"></i>
+            </span>
+            <input
+              type="text"
+              id="keywordInput"
+              class="form-control border-0 shadow-none"
+              placeholder="Enter a topic or keyword (e.g., Python, Machine Learning, SQL, Cloud)..."
+              maxlength="120"
+              aria-label="Course keyword"
+            >
+            <button type="submit" id="searchBtn" class="btn btn-primary px-4 fw-semibold">
+              Search Courses
+            </button>
+          </div>
+        </form>
+
+        <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+          <span class="small text-white-50 align-self-center">Try:</span>
+          <button type="button" class="btn btn-sm btn-outline-light topic-chip" data-topic="Python">Python</button>
+          <button type="button" class="btn btn-sm btn-outline-light topic-chip" data-topic="Machine Learning">Machine Learning</button>
+          <button type="button" class="btn btn-sm btn-outline-light topic-chip" data-topic="Web">Web Development</button>
+          <button type="button" class="btn btn-sm btn-outline-light topic-chip" data-topic="SQL">SQL</button>
+          <button type="button" class="btn btn-sm btn-outline-light topic-chip" data-topic="Cloud">Cloud</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container py-4">
+  <div class="row g-4">
+    <!-- Filter Sidebar -->
+    <aside class="col-lg-3">
+      <div class="card shadow-sm border-0 sticky-lg-top" style="top: 1rem;">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+          <h2 class="h6 mb-0 fw-bold"><i class="bi bi-funnel me-2 text-primary"></i>Filters</h2>
+          <button type="button" id="resetFiltersBtn" class="btn btn-link btn-sm p-0 text-decoration-none">Reset</button>
+        </div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small text-uppercase text-muted">Providers</label>
+            <div id="providerFilters" class="d-flex flex-column gap-2">
+              {% for p in providers %}
+              <div class="form-check">
+                <input
+                  class="form-check-input provider-checkbox"
+                  type="checkbox"
+                  value="{{ p.provider_id }}"
+                  id="prov_{{ p.provider_id }}"
+                  {% if p.enabled %}checked{% else %}disabled{% endif %}
+                >
+                <label class="form-check-label small d-flex justify-content-between align-items-center" for="prov_{{ p.provider_id }}">
+                  <span>{{ p.provider_name }}</span>
+                  <span class="badge rounded-pill {% if p.mode == 'live' %}text-bg-success{% else %}text-bg-secondary{% endif %} ms-1">
+                    {{ p.mode }}
+                  </span>
+                </label>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="priceTypeSelect" class="form-label fw-semibold small text-uppercase text-muted">Price Status</label>
+            <select id="priceTypeSelect" class="form-select form-select-sm filter-control">
+              <option value="all">All (Free &amp; Paid)</option>
+              <option value="free">Free Only</option>
+              <option value="paid">Paid Only</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label for="maxPriceInput" class="form-label fw-semibold small text-uppercase text-muted">Max Price (USD)</label>
+            <input type="number" id="maxPriceInput" class="form-control form-control-sm filter-control" min="0" step="1" placeholder="e.g. 30">
+          </div>
+
+          <div class="mb-3">
+            <label for="levelSelect" class="form-label fw-semibold small text-uppercase text-muted">Level</label>
+            <select id="levelSelect" class="form-select form-select-sm filter-control">
+              <option value="all">All Levels</option>
+              <option value="beginner">Beginner</option>
+              <option value="intermediate">Intermediate</option>
+              <option value="advanced">Advanced</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label for="durationSelect" class="form-label fw-semibold small text-uppercase text-muted">Duration</label>
+            <select id="durationSelect" class="form-select form-select-sm filter-control">
+              <option value="all">Any Duration</option>
+              <option value="short">Short (&lt; 5 hours)</option>
+              <option value="medium">Medium (5 – 20 hours)</option>
+              <option value="long">Long (&gt; 20 hours)</option>
+            </select>
+          </div>
+
+          <div class="mb-2">
+            <label for="certificateSelect" class="form-label fw-semibold small text-uppercase text-muted">Certificate</label>
+            <select id="certificateSelect" class="form-select form-select-sm filter-control">
+              <option value="all">Any</option>
+              <option value="yes">Certificate Available</option>
+              <option value="no">No Certificate</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Results Column -->
+    <div class="col-lg-9">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <span id="resultsSummary" class="fw-semibold text-dark">Enter a topic above to search across course providers.</span>
+          <span id="cacheBadge" class="badge text-bg-info ms-2 d-none">Cached</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <label for="sortSelect" class="small text-muted mb-0">Sort by:</label>
+          <select id="sortSelect" class="form-select form-select-sm filter-control" style="width: auto;">
+            <option value="relevance">Relevance</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="duration_asc">Duration: Shortest First</option>
+            <option value="title_asc">Title: A – Z</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Validation / Error Alert -->
+      <div id="alertContainer" class="d-none mb-3"></div>
+
+      <!-- Provider Status Bar -->
+      <div id="providerStatusBar" class="d-flex flex-wrap gap-2 mb-3 d-none"></div>
+
+      <!-- Loading Indicator -->
+      <div id="loadingIndicator" class="card border-0 shadow-sm p-5 text-center d-none">
+        <div class="spinner-border text-primary mx-auto mb-3" role="status">
+          <span class="visually-hidden">Searching...</span>
+        </div>
+        <p class="mb-0 text-muted">Querying enabled course providers and normalizing metadata...</p>
+      </div>
+
+      <!-- Course Cards Grid -->
+      <div id="resultsGrid" class="row g-3"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Sticky Comparison Bar -->
+<div id="compareBar" class="compare-bar bg-navy text-white py-2 px-3 shadow-lg d-none">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-layout-split"></i>
+      <span id="compareCountText" class="fw-semibold">0 courses selected for comparison</span>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="button" id="clearCompareBtn" class="btn btn-sm btn-outline-light">Clear</button>
+      <button type="button" id="openCompareBtn" class="btn btn-sm btn-warning fw-semibold" disabled>
+        Compare Selected
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Course Details Modal -->
+<div class="modal fade" id="courseDetailModal" tabindex="-1" aria-labelledby="detailModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <span id="detailProviderBadge" class="badge text-bg-primary mb-1"></span>
+          <h5 class="modal-title fw-bold" id="detailModalTitle">Course Title</h5>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="detailModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <a id="detailExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+          Open Official Course Page <i class="bi bi-box-arrow-up-right ms-1"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Side-by-Side Comparison Modal -->
+<div class="modal fade" id="compareModal" tabindex="-1" aria-labelledby="compareModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="compareModalTitle">
+          <i class="bi bi-columns-gap me-2 text-primary"></i>Side-by-Side Course Comparison
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="compareModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% endblock %}

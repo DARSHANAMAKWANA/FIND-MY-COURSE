@@ -1,0 +1,41 @@
+:root {
+  --fmc-navy: #1b365d;
+  --fmc-navy-dark: #132847;
+}
+
+.bg-navy {
+  background-color: var(--fmc-navy) !important;
+}
+
+.hero-section {
+  background: linear-gradient(135deg, var(--fmc-navy) 0%, #274c82 100%);
+}
+
+.course-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.course-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0.5rem 1rem rgba(27, 54, 93, 0.12) !important;
+}
+
+.course-description {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 3.9em;
+}
+
+.compare-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1030;
+}
+
+.topic-chip {
+  border-radius: 999px;
+}
